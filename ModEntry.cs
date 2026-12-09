@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Reflection;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley.GameData.Machines;
@@ -120,21 +122,12 @@ public sealed class ModEntry : Mod
 
             foreach (MachineOutputRule rule in heavyFurnace.OutputRules)
             {
-                if (rule.AdditionalIngredients is not null && Config.RemoveCoalRequirement)
+                if (Config.RemoveCoalRequirement)
                 {
-                    rule.AdditionalIngredients.RemoveAll(ing => ing.Id == CoalQualifiedId);
+                    TryRemoveCoalFromRule(rule);
                 }
 
-                if (rule.Triggers is not null)
-                {
-                    foreach (MachineItemTrigger trigger in rule.Triggers)
-                    {
-                        if (trigger.RequiredCount > 1)
-                        {
-                            trigger.RequiredCount = targetOre;
-                        }
-                    }
-                }
+                TryUpdateTriggerCount(rule, targetOre);
 
                 if (rule.MinutesUntilReady > 0)
                 {
@@ -161,5 +154,50 @@ public sealed class ModEntry : Mod
                 }
             }
         });
+    }
+
+    private static void TryRemoveCoalFromRule(MachineOutputRule rule)
+    {
+        PropertyInfo? prop = rule.GetType().GetProperty("AdditionalIngredients", BindingFlags.Public | BindingFlags.Instance);
+        if (prop?.GetValue(rule) is not IList list)
+            return;
+
+        for (int i = list.Count - 1; i >= 0; i--)
+        {
+            object? item = list[i];
+            if (item is null)
+                continue;
+
+            PropertyInfo? idProp = item.GetType().GetProperty("Id", BindingFlags.Public | BindingFlags.Instance)
+                                ?? item.GetType().GetProperty("ItemId", BindingFlags.Public | BindingFlags.Instance);
+            if (idProp?.GetValue(item) is string id && id == CoalQualifiedId)
+            {
+                list.RemoveAt(i);
+            }
+        }
+    }
+
+    private static void TryUpdateTriggerCount(MachineOutputRule rule, int targetOre)
+    {
+        PropertyInfo? prop = rule.GetType().GetProperty("Triggers", BindingFlags.Public | BindingFlags.Instance);
+        if (prop?.GetValue(rule) is not IEnumerable triggers)
+            return;
+
+        foreach (object? trigger in triggers)
+        {
+            if (trigger is null)
+                continue;
+
+            PropertyInfo? countProp = trigger.GetType().GetProperty("RequiredCount", BindingFlags.Public | BindingFlags.Instance)
+                                   ?? trigger.GetType().GetProperty("RequiredItemCount", BindingFlags.Public | BindingFlags.Instance);
+            if (countProp is not null && countProp.CanWrite && countProp.PropertyType == typeof(int))
+            {
+                int current = (int)(countProp.GetValue(trigger) ?? 0);
+                if (current > 1)
+                {
+                    countProp.SetValue(trigger, targetOre);
+                }
+            }
+        }
     }
 }
