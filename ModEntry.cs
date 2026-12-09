@@ -110,53 +110,53 @@ public sealed class ModEntry : Mod
                 return;
             }
 
+            if (heavyFurnace.OutputRules is null)
+                return;
+
             int targetOre = Math.Max(1, Config.RequiredOre);
             int targetOutput = Math.Max(1, Config.OutputBars);
             double timeMultiplier = Math.Clamp(Config.ProcessingTimeMultiplier, 0.01, 10.0);
             int minMinutes = Math.Max(1, Config.MinimumProcessingMinutes);
 
-            if (heavyFurnace.AdditionalIngredients is not null && Config.RemoveCoalRequirement)
+            foreach (MachineOutputRule rule in heavyFurnace.OutputRules)
             {
-                heavyFurnace.AdditionalIngredients.RemoveAll(ing => ing.Id == CoalQualifiedId);
-            }
-
-            if (heavyFurnace.Triggers is not null)
-            {
-                foreach (MachineItemTrigger trigger in heavyFurnace.Triggers)
+                if (rule.AdditionalIngredients is not null && Config.RemoveCoalRequirement)
                 {
-                    if (trigger.RequiredCount > 1)
+                    rule.AdditionalIngredients.RemoveAll(ing => ing.Id == CoalQualifiedId);
+                }
+
+                if (rule.Triggers is not null)
+                {
+                    foreach (MachineItemTrigger trigger in rule.Triggers)
                     {
-                        trigger.RequiredCount = targetOre;
+                        if (trigger.RequiredCount > 1)
+                        {
+                            trigger.RequiredCount = targetOre;
+                        }
                     }
                 }
-            }
 
-            if (heavyFurnace.OutputRules is not null)
-            {
-                foreach (MachineOutputRule rule in heavyFurnace.OutputRules)
+                if (rule.MinutesUntilReady > 0)
                 {
-                    if (rule.MinutesUntilReady > 0)
+                    int scaledMinutes = (int)Math.Round(rule.MinutesUntilReady * timeMultiplier);
+                    rule.MinutesUntilReady = Math.Max(minMinutes, scaledMinutes);
+                }
+
+                if (rule.OutputItem is null)
+                    continue;
+
+                foreach (MachineItemOutput output in rule.OutputItem)
+                {
+                    int baseMin = Math.Max(1, output.MinStack);
+                    if (Config.ScaleQuartzProportionally && baseMin < 5)
                     {
-                        int scaledMinutes = (int)Math.Round(rule.MinutesUntilReady * timeMultiplier);
-                        rule.MinutesUntilReady = Math.Max(minMinutes, scaledMinutes);
+                        output.MinStack = baseMin;
+                        output.MaxStack = Math.Max(baseMin, output.MaxStack);
                     }
-
-                    if (rule.OutputItem is null)
-                        continue;
-
-                    foreach (MachineItemOutput output in rule.OutputItem)
+                    else
                     {
-                        int baseMin = Math.Max(1, output.MinStack);
-                        if (Config.ScaleQuartzProportionally && baseMin < 5)
-                        {
-                            output.MinStack = baseMin;
-                            output.MaxStack = Math.Max(baseMin, output.MaxStack);
-                        }
-                        else
-                        {
-                            output.MinStack = targetOutput;
-                            output.MaxStack = targetOutput;
-                        }
+                        output.MinStack = targetOutput;
+                        output.MaxStack = targetOutput;
                     }
                 }
             }
