@@ -1,0 +1,16 @@
+{
+  "Name": "Heavy Batch Furnace",
+  "Author": "YourName",
+  "Version": "1.0.0",
+  "Description": "Mengubah Heavy Furnace menjadi 100 ore tanpa coal untuk menghasilkan 20 bar dengan waktu proses yang bisa diatur.",
+  "UniqueID": "YourName.HeavyBatchFurnace",
+  "EntryDll": "HeavyBatchFurnace.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": [],
+  "Dependencies": [
+    {
+      "UniqueID": "spacechase0.GenericModConfigMenu",
+      "IsRequired": false
+    }
+  ]
+}
