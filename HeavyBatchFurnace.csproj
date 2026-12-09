@@ -4,6 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <EnableHarmony>false</EnableHarmony>
+    <GamePath Condition="'$(GamePath)' == ''">$(MSBuildThisFileDirectory)libs</GamePath>
   </PropertyGroup>
 
   <ItemGroup>
